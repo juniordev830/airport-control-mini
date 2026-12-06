@@ -2,7 +2,13 @@
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from scheduler import Operation, RunwayScheduler
+from scheduler import Operation, RunwayScheduler, timeline
+
+
+def _after_minutes(instant: datetime, minutes: int) -> datetime:
+    """Advance on the timeline, retaining the caller's local time zone."""
+    target = timeline(instant) + timedelta(minutes=minutes)
+    return target if target.utcoffset() is None else target.astimezone(instant.tzinfo)
 
 
 @dataclass
@@ -39,7 +45,7 @@ class AirportGame:
         if self.active is not None:
             raise ValueError("runway occupied")
         op = Operation(flight.name, "RWY-1", flight.kind,
-                       self.clock, self.clock + timedelta(minutes=flight.duration))
+                       self.clock, _after_minutes(self.clock, flight.duration))
         self.scheduler.schedule(op)
         flight.status = "authorized"
         self.active = name
@@ -54,12 +60,12 @@ class AirportGame:
     def advance(self, minutes: int = 1):
         if type(minutes) is not int or not 1 <= minutes <= 120:
             raise ValueError("invalid time advance")
-        self.clock += timedelta(minutes=minutes)
+        self.clock = _after_minutes(self.clock, minutes)
         if self.active is None:
             return
         name = self.active
         operation = next(op for op in self.scheduler.operations() if op.flight == name)
-        if self.clock >= operation.end:
+        if timeline(self.clock) >= timeline(operation.end):
             self.flights[name].status = "completed"
             self.completed.append(name)
             self.active = None

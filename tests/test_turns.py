@@ -1,5 +1,6 @@
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from turns import AirportGame
 
 
@@ -37,6 +38,41 @@ class AirportGameTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.game.advance(0)
         self.assertEqual(len(self.game.waiting()), 2)
+
+    def test_elapsed_minutes_cross_fall_back_without_releasing_runway_early(self):
+        zone = ZoneInfo("America/New_York")
+        start = datetime(2026, 11, 1, 1, 55, tzinfo=zone)
+        game = AirportGame(start)
+        game.request("AA", "landing", 10)
+        game.request("BB", "takeoff", 5)
+        op = game.authorize("AA")
+        self.assertEqual(op.end.astimezone(timezone.utc),
+                         start.astimezone(timezone.utc) + timedelta(minutes=10))
+        self.assertEqual((op.end.hour, op.end.minute, op.end.fold), (1, 5, 1))
+        game.advance(1)
+        self.assertEqual(game.active, "AA")
+        self.assertEqual(game.completed, [])
+        game.advance(4)
+        self.assertEqual((game.clock.hour, game.clock.minute, game.clock.fold), (1, 0, 1))
+        with self.assertRaisesRegex(ValueError, "runway occupied"):
+            game.authorize("BB")
+        game.advance(5)
+        self.assertEqual(game.completed, ["AA"])
+        self.assertEqual(game.authorize("BB").start.astimezone(timezone.utc),
+                         op.end.astimezone(timezone.utc))
+
+    def test_elapsed_minutes_skip_nonexistent_spring_forward_times(self):
+        zone = ZoneInfo("America/New_York")
+        start = datetime(2026, 3, 8, 1, 55, tzinfo=zone)
+        game = AirportGame(start)
+        game.request("AA", "landing", 10)
+        op = game.authorize("AA")
+        self.assertEqual((op.end.hour, op.end.minute), (3, 5))
+        game.advance(4)
+        self.assertEqual(game.active, "AA")
+        game.advance(6)
+        self.assertEqual(game.completed, ["AA"])
+        self.assertEqual((game.clock.hour, game.clock.minute), (3, 5))
 
     def test_clock_is_controlled(self):
         a = AirportGame(datetime(2026, 1, 1, 8))
