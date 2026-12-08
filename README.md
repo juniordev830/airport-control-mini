@@ -11,7 +11,7 @@
 - Clique ou toque em um avião amarelo para conceder autorização de pouso (vira verde).
 - Acompanhe pousos, voos em aproximação e tentativas sem autorização.
 - O desafio é completar 8 pousos antes de acumular 3 incidentes.
-- Pressione **R** para reiniciar.
+- Pressione **R** para reiniciar. Ao terminar, o resultado fica visível até você usar **R** ou **Jogar novamente**. Clicar no painel do jogo não descarta o resultado.
 
 ### Tecnologias
 TypeScript, Phaser 3, Vite; regras de cálculo separadas do motor gráfico com testes Node.
