@@ -9,6 +9,7 @@ const RUNWAY: Point = { x: 500, y: 328 };
 const LAND_RADIUS = 22;
 const TARGET_LANDINGS = 8;
 const MAX_MISSES = 3;
+const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
 
 class AirportScene extends Phaser.Scene {
   private aircraft: Aircraft[] = [];
@@ -34,6 +35,12 @@ class AirportScene extends Phaser.Scene {
     this.missed = 0;
     this.score = initialScore();
     this.phase = 'active';
+    if (restartButton) {
+      restartButton.hidden = true;
+      restartButton.onclick = () => {
+        if (this.phase !== 'active') this.scene.restart();
+      };
+    }
     this.drawBackground();
     this.radar = this.add.graphics();
     this.hud = this.add.text(25, 19, '', {
@@ -45,7 +52,7 @@ class AirportScene extends Phaser.Scene {
       backgroundColor: '#0d1c2d', padding: { x: 16, y: 6 }
     }).setOrigin(0.5);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.phase !== 'active') { this.scene.restart(); return; }
+      if (this.phase !== 'active') return;
       let closest: Aircraft | undefined;
       let nearest = Number.POSITIVE_INFINITY;
       for (const plane of this.aircraft) {
@@ -57,7 +64,9 @@ class AirportScene extends Phaser.Scene {
         this.notice.setText(`Voo ${closest.id} autorizado para pouso!`);
       }
     });
-    this.input.keyboard?.on('keydown-R', () => this.scene.restart());
+    this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
+      if (!event.repeat) this.scene.restart();
+    });
     this.spawnAircraft();
     this.refresh();
   }
@@ -122,7 +131,10 @@ class AirportScene extends Phaser.Scene {
 
     this.phase = missionState(this.landed, this.missed, this.landed + this.missed, TARGET_LANDINGS, MAX_MISSES);
     if (this.phase !== 'active') {
-      this.notice.setText(this.phase === 'victory' ? 'MISSÃO CUMPRIDA! Clique ou pressione R para reiniciar.' : 'MISSÃO ENCERRADA! Clique ou pressione R para reiniciar.');
+      if (restartButton) restartButton.hidden = false;
+      this.notice.setText(this.phase === 'victory'
+        ? 'MISSÃO CUMPRIDA! Use Jogar novamente ou pressione R.'
+        : 'MISSÃO ENCERRADA! Use Jogar novamente ou pressione R.');
     }
     this.refresh();
   }
