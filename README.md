@@ -2,6 +2,10 @@
 
 **Navegação** · [Agendamento e turnos em Python](#agendamento-e-turnos-em-python) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
+O repositório tem duas demonstrações independentes: o jogo 2D roda no navegador,
+e o simulador de turnos roda no terminal. O jogo não precisa de servidor Python
+e não lê os dados do simulador. Ambos usam cenários fictícios.
+
 ## Jogo de navegador em Phaser
 
 **Status:** primeiro MVP gráfico para navegador. É um **jogo fictício**, não um sistema operacional de tráfego aéreo.
@@ -23,6 +27,11 @@ Requer Node.js 20.19+:
 npm install
 npm run dev
 ```
+
+Abra o endereço local exibido pelo Vite (normalmente
+`http://127.0.0.1:5173`). Clique ou toque em um avião amarelo e confirme
+que ele fica verde. Pressione **R** para zerar a partida. Use **Ctrl+C**
+no terminal para encerrar o servidor de desenvolvimento.
 
 ### Validar
 ```bash
@@ -55,7 +64,8 @@ O painel passa a indicar o **próximo voo sem autorização**, ordenado pela est
 
 ## Agendamento e turnos em Python
 
-Simulador de tráfego aéreo com controle de pousos, decolagens e pistas.
+Demonstração independente, em memória, para estudar filas e intervalos
+com dados fictícios.
 
 ### Protótipo funcional (Python 3.10+)
 
@@ -66,7 +76,7 @@ Este é um núcleo em memória: não representa separação de segurança operac
 ### Testes
 
 ```bash
-python -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v
 ```
 
 O conjunto de testes cobre conflitos, intervalos adjacentes, pistas paralelas, duplicação de voos, validação e consulta por pista.
@@ -76,15 +86,20 @@ O conjunto de testes cobre conflitos, intervalos adjacentes, pistas paralelas, d
 Além do núcleo de agendamento, `turns.py` implementa fila de aeronaves fictícias, autorizações sem conflito, cancelamento de pedidos pendentes, relógio simulado e finalização de operações. O sistema usa tempos controlados, sem relógio real, e não deve ser utilizado para operações de aviação.
 
 ```bash
-python turns.py
-python -m unittest discover -s tests -p 'test_*.py' -v
+python3 turns.py
+python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```
 
-O CI valida o núcleo Python com entradas e horários fictícios.
+O primeiro comando executa uma demonstração sem dependências externas;
+a saída esperada é `Completed operations: ['TST-1']`. O segundo valida
+o núcleo Python com entradas e horários fictícios, como no CI.
 
 ### O que ainda falta
 
-O conceito original prevê interface 2D com visualização da pista e fila, controles interativos, pontuação, tutorial e build de demonstração. Essas etapas **ainda não estão implementadas**: o que funciona hoje é a simulação de domínio em Python com testes. Todos os voos são fictícios e o projeto não se destina a controle aéreo real.
+O simulador Python não tem interface própria nem integração com o radar.
+O jogo Phaser já oferece visualização 2D, controles e pontuação; veja
+os limites dele na seção acima. Nenhuma das duas demonstrações se destina
+a controle de tráfego aéreo real.
 
 ## Código e roteiro de estudo
 
