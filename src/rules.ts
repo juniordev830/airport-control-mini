@@ -38,13 +38,13 @@ export function landingResult(cleared: boolean): 'landed' | 'missed' {
 
 /**
  * Derive the mission state from completed outcomes.
- * handled must equal landed + missed; in-flight aircraft are not counted yet.
+ * handled counts all resolved operations and cannot be less than landed + missed.
  */
 export function missionState(landed: number, missed: number, handled: number, target: number, maxMisses: number): MissionState {
   if (!Number.isSafeInteger(landed) || !Number.isSafeInteger(missed) || !Number.isSafeInteger(handled) ||
       !Number.isSafeInteger(target) || !Number.isSafeInteger(maxMisses) ||
       landed < 0 || missed < 0 || handled < 0 || target <= 0 || maxMisses <= 0 ||
-      !Number.isSafeInteger(landed + missed) || handled !== landed + missed) {
+      !Number.isSafeInteger(landed + missed) || handled < landed + missed) {
     throw new RangeError('Invalid mission counters');
   }
   if (missed >= maxMisses) return 'failure';
