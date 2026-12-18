@@ -6,6 +6,34 @@ O repositório tem duas demonstrações independentes: o jogo 2D roda no navegad
 e o simulador de turnos roda no terminal. O jogo não precisa de servidor Python
 e não lê os dados do simulador. Ambos usam cenários fictícios.
 
+## Mapa de arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+O jogo web e o simulador Python são independentes. Ambos são projetos didáticos, não sistemas de controle aéreo real.
+
+```mermaid
+flowchart TD
+  subgraph WEB["Jogo no navegador"]
+    M("Cena Phaser e interação<br/>src/main.ts")
+    R("Movimento e condições da partida<br/>src/rules.ts")
+    P("Pontos e sequências<br/>src/scoring.ts")
+    M -->|"consulta regras"| R
+    M -->|"atualiza o placar"| P
+  end
+  subgraph PY["Simulador em Python"]
+    T("Turnos e fila de voos<br/>turns.py")
+    S("Agenda de pistas<br/>scheduler.py")
+    T -->|"reserva operações na pista"| S
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
+  class M,R,P,T,S card;
+  style WEB fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+  style PY fill:#e4e8fb,stroke:#9b8cba,color:#232642;
+```
+
+Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) · [`src/scoring.ts`](src/scoring.ts) · [`turns.py`](turns.py) · [`scheduler.py`](scheduler.py).
+
 ## Jogo de navegador em Phaser
 
 **Status:** primeiro MVP gráfico para navegador. É um **jogo fictício**, não um sistema operacional de tráfego aéreo.
