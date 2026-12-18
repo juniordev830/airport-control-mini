@@ -2,8 +2,18 @@
 export type Point = Readonly<{ x: number; y: number }>;
 export type MissionState = 'active' | 'victory' | 'failure';
 
+function validatePoint(point: Point): void {
+  if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+    throw new RangeError('Point coordinates must be finite');
+  }
+}
+
 export function distance(a: Point, b: Point): number {
-  return Math.hypot(a.x - b.x, a.y - b.y);
+  validatePoint(a);
+  validatePoint(b);
+  const result = Math.hypot(a.x - b.x, a.y - b.y);
+  if (!Number.isFinite(result)) throw new RangeError('Distance must be finite');
+  return result;
 }
 
 /** Move by at most speed*deltaSeconds; never overshoot the target. */
@@ -26,10 +36,15 @@ export function landingResult(cleared: boolean): 'landed' | 'missed' {
   return cleared ? 'landed' : 'missed';
 }
 
+/**
+ * Derive the mission state from completed outcomes.
+ * handled counts all resolved operations and cannot be less than landed + missed.
+ */
 export function missionState(landed: number, missed: number, handled: number, target: number, maxMisses: number): MissionState {
-  if (!Number.isInteger(landed) || !Number.isInteger(missed) || !Number.isInteger(handled) ||
-      !Number.isInteger(target) || !Number.isInteger(maxMisses) ||
-      landed < 0 || missed < 0 || handled < 0 || target <= 0 || maxMisses <= 0) {
+  if (!Number.isSafeInteger(landed) || !Number.isSafeInteger(missed) || !Number.isSafeInteger(handled) ||
+      !Number.isSafeInteger(target) || !Number.isSafeInteger(maxMisses) ||
+      landed < 0 || missed < 0 || handled < 0 || target <= 0 || maxMisses <= 0 ||
+      !Number.isSafeInteger(landed + missed) || handled < landed + missed) {
     throw new RangeError('Invalid mission counters');
   }
   if (missed >= maxMisses) return 'failure';
@@ -43,8 +58,7 @@ export function missionState(landed: number, missed: number, handled: number, ta
  * Speed and radius must be finite; this is a constant-speed game estimate.
  */
 export function estimatedArrivalSeconds(from: Point, runway: Point, speed: number, radius = 0): number {
-  if (!Number.isFinite(speed) || speed <= 0 || !Number.isFinite(radius) || radius < 0 ||
-      ![from.x, from.y, runway.x, runway.y].every(Number.isFinite)) {
+  if (!Number.isFinite(speed) || speed <= 0 || !Number.isFinite(radius) || radius < 0) {
     throw new RangeError('Arrival estimate requires finite positions, positive speed and nonnegative radius');
   }
   return Math.max(0, distance(from, runway) - radius) / speed;

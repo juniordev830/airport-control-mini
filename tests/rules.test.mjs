@@ -12,6 +12,11 @@ test('runway proximity includes boundary', () => {
   assert.equal(withinRadius({x:0,y:0},{x:3,y:4},5),true);
   assert.equal(withinRadius({x:0,y:0},{x:3,y:4},4.99),false);
 });
+test('geometry rejects non-finite coordinates instead of propagating invalid positions', () => {
+  assert.throws(() => distance({x:NaN,y:0},{x:1,y:0}), RangeError);
+  assert.throws(() => moveToward({x:0,y:0},{x:Infinity,y:0},1,1), RangeError);
+  assert.throws(() => withinRadius({x:0,y:0},{x:1,y:NaN},5), RangeError);
+});
 test('landing requires authorization', () => {
   assert.equal(landingResult(true),'landed');
   assert.equal(landingResult(false),'missed');
@@ -23,8 +28,9 @@ test('mission reaches win or failure according to counts', () => {
   assert.equal(missionState(7,2,9,8,3),'active');
   assert.equal(missionState(7,2,10,8,3),'failure');
   assert.throws(()=>missionState(-1,0,0,8,3),RangeError);
+  assert.throws(()=>missionState(1,0,0,8,3),RangeError);
+  assert.throws(()=>missionState(0,1,0,8,3),RangeError);
 });
-
 test('arrival estimates help prioritize clearance without modifying the simulation', () => {
   assert.equal(estimatedArrivalSeconds({x: 0,y: 0}, {x: 100,y: 0}, 10, 20), 8);
   assert.equal(estimatedArrivalSeconds({x: 98,y: 0}, {x: 100,y: 0}, 10, 20), 0);
