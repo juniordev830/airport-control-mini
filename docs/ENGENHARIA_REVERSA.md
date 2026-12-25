@@ -2,7 +2,7 @@
 
 ## Objetivo e fluxo
 
-Minijogo de aproximação e coordenação de pousos. main.ts liga o cenário e as aeronaves simuladas. rules.ts e scoring.ts mantêm regras separadas do desenho, e scheduler.py oferece uma simulação de agenda.
+Minijogo de aproximação e coordenação de pousos. main.ts liga o cenário e as aeronaves simuladas, incluindo pausa local explícita (sem avançar o estado nem aceitar ações no radar) e retomada pelos controles HTML. rules.ts e scoring.ts mantêm regras separadas do desenho, e scheduler.py oferece uma simulação de agenda.
 
 **Tecnologias identificadas** · TypeScript, Python, Vite, Node.js, Phaser.
 
@@ -36,7 +36,7 @@ Como exercitar pontuação e separação de aeronaves sem iniciar um navegador?
 
 ## Testes versionados
 
-Arquivos para começar a leitura dos cenários de teste: [tests/rules.test.mjs](../tests/rules.test.mjs), [tests/scoring.test.mjs](../tests/scoring.test.mjs), [tests/test_invalid_inputs.py](../tests/test_invalid_inputs.py), [tests/test_scheduler.py](../tests/test_scheduler.py), [tests/test_turns.py](../tests/test_turns.py).
+O teste de navegador em [tests/browser-smoke.mjs](../tests/browser-smoke.mjs) comprova a pausa/reinício por toque e teclado, o congelamento e as condições de encerramento. Arquivos para começar a leitura dos cenários de teste: [tests/rules.test.mjs](../tests/rules.test.mjs), [tests/scoring.test.mjs](../tests/scoring.test.mjs), [tests/test_invalid_inputs.py](../tests/test_invalid_inputs.py), [tests/test_scheduler.py](../tests/test_scheduler.py), [tests/test_turns.py](../tests/test_turns.py).
 
 Os comandos e versões de runtime usados no CI ficam em [.github/workflows/ci.yml](../.github/workflows/ci.yml), [.github/workflows/phaser-simulator.yml](../.github/workflows/phaser-simulator.yml).
 

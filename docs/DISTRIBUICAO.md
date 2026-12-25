@@ -20,7 +20,9 @@ Cada ZIP contém um manifesto SHA-256; extraia em diretório vazio e use
 `sha256sum -c SHA256SUMS`. O ZIP de fonte contém somente os arquivos
 explicitamente permitidos, inclusive o lockfile, testes e documentação;
 o ZIP web contém HTML, JavaScript, CSS e avisos de licença. Sirva o conteúdo web
-por HTTP estático local, não como abertura de arquivo HTML. O destino deve
+por HTTP estático local, não como abertura de arquivo HTML. O CI executa o
+smoke Chromium no ZIP web extraído, inclusive pausa/retomada sem avanço do
+jogo, reinício enquanto pausado e resultado final. O destino deve
 ser inexistente para evitar sobrescrita. O ZIP não contém credenciais nem
 `node_modules`. O build depende de acesso ao registry npm para instalar
 as ferramentas declaradas no lockfile; em execução o jogo funciona sem rede.
