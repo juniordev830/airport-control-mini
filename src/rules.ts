@@ -63,3 +63,17 @@ export function estimatedArrivalSeconds(from: Point, runway: Point, speed: numbe
   }
   return Math.max(0, distance(from, runway) - radius) / speed;
 }
+
+/** The radar selects the nearest aircraft within the pointer's game-space hit area. */
+export function closestPending<T extends { position: Point; cleared: boolean }>(
+  aircraft: readonly T[], pointer: Point, radius = 31
+): T | undefined {
+  let closest: T | undefined;
+  let nearest = Number.POSITIVE_INFINITY;
+  for (const plane of aircraft) {
+    if (plane.cleared) continue;
+    const d = distance(plane.position, pointer);
+    if (d < nearest) { nearest = d; closest = plane; }
+  }
+  return closest && nearest < radius ? closest : undefined;
+}

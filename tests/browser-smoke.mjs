@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+
+const server = await preview({ build: { outDir: process.env.AIRPORT_WEB_DIR || 'dist' }, preview: { host: '127.0.0.1', port: 0, strictPort: true } });
+const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+let browser;
+const start = Date.now();
+const samples = [];
+
+try {
+  browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    args: ['--disable-background-networking', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']
+  });
+  for (const width of [320, 390, 768, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width <= 390 });
+    const errors = [], external = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.route('**/*', route => {
+      const url = new URL(route.request().url());
+      if (url.origin === origin) return route.continue();
+      external.push(url.href);
+      return route.abort();
+    });
+    try {
+      const loaded = performance.now();
+      await page.goto(origin);
+      const summary = page.locator('#game-summary');
+      const notice = page.getByRole('status');
+      const authorize = page.locator('#authorize-next');
+      const restart = page.getByRole('button', { name: 'Jogar novamente' });
+      await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor({ timeout: 15_000 });
+      await page.locator('canvas').waitFor();
+      samples.push([width, (performance.now() - loaded).toFixed(1)]);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      assert.ok((await authorize.boundingBox()).height >= 44);
+      assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
+
+      // A native button must work even when the small radar is hard to tap.
+      if (width === 320) {
+        // The first aircraft enters near (40,238) in the 1000×640 game.
+        const canvas = await page.locator('canvas').boundingBox();
+        assert.ok(canvas);
+        await page.touchscreen.tap(canvas.x + canvas.width * 0.052, canvas.y + canvas.height * 238 / 640);
+      } else if (width <= 390) await authorize.tap();
+      else { await authorize.focus(); await page.keyboard.press('Space'); }
+      await page.waitForFunction(() => document.querySelector('#game-message')?.textContent.includes('Voo 1 autorizado'));
+      assert.equal(await authorize.isDisabled(), true);
+      assert.equal(await restart.isVisible(), false);
+
+      if (width === 390) {
+        // Complete an actual fictional mission in real Chromium, not a mocked scene.
+        const deadline = Date.now() + 58_000;
+        while (!(await restart.isVisible()) && Date.now() < deadline) {
+          if (await authorize.isEnabled()) await authorize.tap();
+          else await page.waitForTimeout(80);
+        }
+        await restart.waitFor({ timeout: 2000 });
+        assert.match(await notice.textContent(), /MISSÃO CUMPRIDA/);
+        assert.match(await summary.textContent(), /Pousos 8\/8 · Incidentes 0\/3 · Pontos 1350/);
+        const completed = await summary.textContent();
+        await page.locator('canvas').tap({ position: { x: 50, y: 50 } });
+        assert.equal(await summary.textContent(), completed);
+        await restart.tap();
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
+        assert.equal(await restart.isVisible(), false);
+      }
+      if (width === 1280) {
+        // Explicit R restart, then no actions: failed mission is also reachable.
+        await page.keyboard.press('r');
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        await restart.waitFor({ timeout: 30_000 });
+        assert.match(await notice.textContent(), /MISSÃO ENCERRADA/);
+        assert.match(await summary.textContent(), /Incidentes 3\/3/);
+        assert.equal(await authorize.isDisabled(), true);
+        await page.keyboard.press('r');
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
+      }
+      assert.deepEqual(errors, []);
+      assert.deepEqual(external, []);
+      console.log(`Chromium ${width}px: touch/keyboard, readable status, no overflow or external requests`);
+    } finally { await page.close(); }
+  }
+  console.log('Navigation-to-ready samples (ms; not a device benchmark):', JSON.stringify(samples));
+  console.log(`Verified complete victory / failure / explicit restart in ${((Date.now()-start)/1000).toFixed(1)}s`);
+} finally {
+  await browser?.close();
+  await new Promise((resolve, reject) => server.httpServer.close(error => error ? reject(error) : resolve()));
+}

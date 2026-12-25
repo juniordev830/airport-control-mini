@@ -12,12 +12,18 @@
     <header>
       <span class="eyebrow">SIMULADOR DE TORRE · MISSÃO 01</span>
       <h1>AIRPORT <em>CONTROL</em></h1>
-      <p>Clique nos aviões para autorizar o pouso. Evite perdas e conflitos de aproximação.</p>
+      <p>Toque nos aviões amarelos ou use o botão de autorização abaixo. Complete oito pousos antes de três incidentes.</p>
     </header>
     <div id="game" aria-label="Área do jogo de controle de tráfego aéreo"></div>
-    <footer><span>🟢 Autorizado</span> <span>🟡 Aguardando</span> <span>R: reiniciar</span>
-      <button type="button" id="restart-game" hidden>Jogar novamente</button>
-    </footer>
+    <section class="mission-panel" aria-label="Indicadores e controles da partida">
+      <p id="game-summary">Carregando partida…</p>
+      <div class="mission-buttons">
+        <button type="button" id="authorize-next" disabled>Nenhum voo pendente</button>
+        <button type="button" id="restart-game" hidden>Jogar novamente</button>
+      </div>
+      <p id="game-message" role="status" aria-live="polite">Aguarde o início da partida.</p>
+    </section>
+    <footer><span>🟢 Autorizado</span> <span>🟡 Aguardando</span> <span>R: reiniciar</span></footer>
   </main>
   <script type="module" src="/src/main.ts"></script>
 </body>
