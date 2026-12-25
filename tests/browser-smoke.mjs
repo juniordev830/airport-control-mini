@@ -58,6 +58,31 @@ try {
         await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
       }
 
+      if (width === 768) {
+        // Losing focus is an interruption: returning must not silently resume.
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+        assert.match(await notice.textContent(), /PAUSA/);
+        assert.equal(await authorize.isDisabled(), true);
+        const frozen = await summary.textContent();
+        await page.waitForTimeout(3300);
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+        assert.equal(await summary.textContent(), frozen);
+        assert.equal(await authorize.isDisabled(), true);
+        await page.getByRole('button', { name: 'Continuar partida' }).click();
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        // Also exercise the document visibility path without a physical device.
+        await page.evaluate(() => {
+          Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+          document.dispatchEvent(new Event('visibilitychange'));
+          delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+        });
+        assert.match(await notice.textContent(), /PAUSA/);
+        assert.equal(await authorize.isDisabled(), true);
+        await page.getByRole('button', { name: 'Continuar partida' }).click();
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+      }
+
       // A native button must work even when the small radar is hard to tap.
       if (width === 320) {
         // The first aircraft enters near (40,238) in the 1000×640 game.
@@ -89,6 +114,9 @@ try {
         assert.equal(await page.getByRole('button', { name: 'Pausar partida' }).isDisabled(), true);
         assert.match(await summary.textContent(), /Pousos 8\/8 · Incidentes 0\/3 · Pontos 1350/);
         const completed = await summary.textContent();
+        await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+        assert.match(await notice.textContent(), /MISSÃO CUMPRIDA/);
+        assert.equal(await summary.textContent(), completed);
         await page.locator('canvas').tap({ position: { x: 50, y: 50 } });
         assert.equal(await summary.textContent(), completed);
         await restart.tap();

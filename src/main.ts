@@ -70,17 +70,29 @@ class AirportScene extends Phaser.Scene {
       const next = this.pendingAircraft()[0];
       if (next) this.authorize(next.plane);
     };
-    pauseButton.onclick = () => {
-      if (this.phase !== 'active') return;
-      this.paused = !this.paused;
-      this.setNotice(this.paused ? 'PAUSA: continue quando estiver pronto.' : 'Partida retomada.');
-      this.refresh();
+    pauseButton.onclick = () => this.setPaused(!this.paused);
+    const pauseOnInterruption = () => this.setPaused(true);
+    const pauseWhenHidden = () => {
+      if (document.hidden) pauseOnInterruption();
     };
+    window.addEventListener('blur', pauseOnInterruption);
+    document.addEventListener('visibilitychange', pauseWhenHidden);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      window.removeEventListener('blur', pauseOnInterruption);
+      document.removeEventListener('visibilitychange', pauseWhenHidden);
+    });
     this.setNotice('Selecione um avião antes de chegar à pista.');
     this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
       if (!event.repeat) this.scene.restart();
     });
     this.spawnAircraft();
+    this.refresh();
+  }
+
+  private setPaused(paused: boolean): void {
+    if (this.phase !== 'active' || this.paused === paused) return;
+    this.paused = paused;
+    this.setNotice(paused ? 'PAUSA: continue quando estiver pronto.' : 'Partida retomada.');
     this.refresh();
   }
 
