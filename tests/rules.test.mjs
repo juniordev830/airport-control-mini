@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { distance, moveToward, withinRadius, landingResult, missionState, estimatedArrivalSeconds } from '../dist/rules.js';
+import { distance, moveToward, withinRadius, landingResult, missionState, estimatedArrivalSeconds, closestPending } from '../dist/rules.js';
 
 test('distance uses coordinates', () => assert.equal(distance({x:0,y:0},{x:3,y:4}),5));
 test('movement obeys speed without overshooting', () => {
@@ -38,4 +38,16 @@ test('arrival estimates help prioritize clearance without modifying the simulati
   assert.throws(() => estimatedArrivalSeconds({x: 0,y: 0}, {x: 1,y: 0}, 0), RangeError);
   assert.throws(() => estimatedArrivalSeconds({x: NaN,y: 0}, {x: 1,y: 0}, 10), RangeError);
   assert.throws(() => estimatedArrivalSeconds({x: 0,y: 0}, {x: 1,y: 0}, 10, -1), RangeError);
+});
+
+test('a cleared plane never hides a nearby pending plane from the radar pointer', () => {
+  const aircraft = [
+    { id: 1, position: { x: 50, y: 50 }, cleared: true },
+    { id: 2, position: { x: 56, y: 50 }, cleared: false },
+    { id: 3, position: { x: 75, y: 50 }, cleared: false }
+  ];
+  assert.equal(closestPending(aircraft, { x: 50, y: 50 })?.id, 2);
+  assert.equal(closestPending(aircraft, { x: 25, y: 50 }), undefined);
+  assert.equal(closestPending([aircraft[0]], { x: 50, y: 50 }), undefined);
+  assert.equal(aircraft[1].cleared, false);
 });

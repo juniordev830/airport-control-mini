@@ -15,9 +15,11 @@ O jogo web e o simulador Python são independentes. Ambos são projetos didátic
 ```mermaid
 flowchart TD
   subgraph WEB["Jogo no navegador"]
+    U("Controles HTML e resumo textual<br/>index.html")
     M("Cena Phaser e interação<br/>src/main.ts")
     R("Movimento e condições da partida<br/>src/rules.ts")
     P("Pontos e sequências<br/>src/scoring.ts")
+    U <-->|"ações e estado"| M
     M -->|"consulta regras"| R
     M -->|"atualiza o placar"| P
   end
@@ -27,7 +29,7 @@ flowchart TD
     T -->|"reserva operações na pista"| S
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440;
-  class M,R,P,T,S card;
+  class U,M,R,P,T,S card;
   style WEB fill:#e4e8fb,stroke:#9b8cba,color:#232642;
   style PY fill:#e4e8fb,stroke:#9b8cba,color:#232642;
 ```
@@ -40,7 +42,7 @@ Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) 
 
 ### O que faz
 - Radar 2D, pistas e aviões com trajetórias de aproximação.
-- Clique ou toque em um avião amarelo para conceder autorização de pouso (vira verde).
+- Clique/toque em um avião amarelo ou use **Autorizar próximo avião** (botão acessível pelo teclado). Aeronaves fictícias já autorizadas não bloqueiam a seleção das pendentes sobrepostas.
 - Acompanhe pousos, voos em aproximação e tentativas sem autorização.
 - O desafio é completar 8 pousos antes de acumular 3 incidentes.
 - Pressione **R** para reiniciar. Ao terminar, o resultado fica visível até você usar **R** ou **Jogar novamente**. Clicar no painel do jogo não descarta o resultado.
@@ -49,10 +51,10 @@ Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) 
 TypeScript, Phaser 3, Vite; regras de cálculo separadas do motor gráfico com testes Node.
 
 ### Executar
-Requer Node.js 20.19+:
+Requer Node.js 20.19+ (Node 24 é a versão validada no desenvolvimento e prevista no CI):
 
 ```bash
-npm install
+npm ci --ignore-scripts
 npm run dev
 ```
 
@@ -67,7 +69,27 @@ npm test
 npm run build
 ```
 
-Os testes verificam movimento, distância, autorização e condições de vitória/derrota.
+Os testes verificam movimento, distância, seleção de aeronaves fictícias,
+autorização e condições de vitória/derrota. O teste de navegador percorre
+uma partida até a vitória e outra até a derrota, verifica o reinício
+explícito, interação por toque/teclado, legibilidade em quatro larguras
+(320, 390, 768 e 1280 px) e ausência de solicitações externas.
+
+```bash
+npx playwright-core install --with-deps --only-shell chromium
+npm run test:browser
+```
+
+O motor gráfico vem da variante oficial Arcade Physics do Phaser, sem
+Matter Physics, com áudio desabilitado. A compilação local medida reduziu
+o JavaScript comprimido de 342,87 kB para 308,43 kB; isso não equivale a
+medição em celular físico. O bundle ainda é grande e emite aviso do Vite.
+
+### Distribuição
+
+Veja a [preparação da versão local 0.1.1](docs/DISTRIBUICAO.md) para os ZIPs
+de código e jogo estático, licenças de terceiros e verificação SHA-256.
+Ainda não há publicação comercial ou validação de dispositivo físico.
 
 ### Limites
 Este protótipo usa gráficos geométricos, trajetórias simplificadas e dados simulados. Ainda não possui física aérea real, separação vertical, áudio, persistência ou gerenciamento de múltiplas pistas. Não use para decisões reais sobre aviação.

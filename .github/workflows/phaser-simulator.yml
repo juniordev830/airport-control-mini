@@ -16,7 +16,30 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: '22'
-      - run: npm install --no-audit --no-fund
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-fund
       - run: npm test
       - run: npm run build
+
+      - run: npm audit --audit-level=high
+      - name: Validate repeatable source and static web ZIPs
+        run: |
+          python3 scripts/package_candidate.py "$RUNNER_TEMP/airport-a.zip"
+          python3 scripts/package_candidate.py "$RUNNER_TEMP/airport-b.zip"
+          cmp "$RUNNER_TEMP/airport-a.zip" "$RUNNER_TEMP/airport-b.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/airport-a.zip" "$RUNNER_TEMP/airport-src"
+          (
+            cd "$RUNNER_TEMP/airport-src"
+            sha256sum -c SHA256SUMS
+            npm ci --ignore-scripts --no-fund
+            npm test
+            python3 -m unittest discover -s tests -v
+            npm run build
+            python3 scripts/package_candidate.py --web "$RUNNER_TEMP/airport-web-b.zip"
+          )
+          python3 scripts/package_candidate.py --web "$RUNNER_TEMP/airport-web-a.zip"
+          cmp "$RUNNER_TEMP/airport-web-a.zip" "$RUNNER_TEMP/airport-web-b.zip"
+          python3 -m zipfile -e "$RUNNER_TEMP/airport-web-a.zip" "$RUNNER_TEMP/airport-web"
+          (cd "$RUNNER_TEMP/airport-web" && sha256sum -c SHA256SUMS)
+      - run: npx playwright-core install --with-deps --only-shell chromium
+      - run: AIRPORT_WEB_DIR="$RUNNER_TEMP/airport-web" npm run test:browser

@@ -1,20 +1,22 @@
 {
   "name": "airport-control-mini",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "description": "Small, graphical air traffic control game",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && vite build",
+    "build": "npm run typecheck && vite build && node scripts/build-notices.mjs",
     "build:rules": "tsc -p tsconfig.rules.json",
-    "test": "npm run build:rules && node --test tests/*.test.mjs"
+    "test": "npm run build:rules && node --test tests/*.test.mjs",
+    "test:browser": "node tests/browser-smoke.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
   },
   "devDependencies": {
+    "playwright-core": "1.66.1",
     "typescript": "^5.9.3",
     "vite": "^6.4.5"
   },
