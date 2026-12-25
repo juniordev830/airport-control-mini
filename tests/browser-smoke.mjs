@@ -37,6 +37,27 @@ try {
       assert.ok((await authorize.boundingBox()).height >= 44);
       assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
 
+      // A player must be able to stop the timed arcade game and return to it.
+      if (width === 320 || width === 768) {
+        const pause = page.getByRole('button', { name: 'Pausar partida' });
+        await pause.waitFor({ timeout: 2000 });
+        assert.ok((await pause.boundingBox()).height >= 44);
+        if (width === 320) await pause.tap();
+        else { await pause.focus(); await page.keyboard.press('Space'); }
+        assert.match(await notice.textContent(), /PAUSA/);
+        assert.equal(await authorize.isDisabled(), true);
+        const frozen = await summary.textContent();
+        const canvas = await page.locator('canvas').boundingBox();
+        await page.mouse.click(canvas.x + canvas.width * 0.04, canvas.y + canvas.height * 238 / 640);
+        await page.waitForTimeout(3300);
+        assert.equal(await summary.textContent(), frozen);
+        assert.match(await notice.textContent(), /PAUSA/);
+        const resume = page.getByRole('button', { name: 'Continuar partida' });
+        if (width === 320) await resume.tap();
+        else { await resume.focus(); await page.keyboard.press('Space'); }
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+      }
+
       // A native button must work even when the small radar is hard to tap.
       if (width === 320) {
         // The first aircraft enters near (40,238) in the 1000×640 game.
@@ -49,6 +70,13 @@ try {
       assert.equal(await authorize.isDisabled(), true);
       assert.equal(await restart.isVisible(), false);
 
+      if (width === 768) {
+        await page.getByRole('button', { name: 'Pausar partida' }).click();
+        await page.keyboard.press('r');
+        await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        assert.equal(await page.getByRole('button', { name: 'Pausar partida' }).isEnabled(), true);
+        assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
+      }
       if (width === 390) {
         // Complete an actual fictional mission in real Chromium, not a mocked scene.
         const deadline = Date.now() + 58_000;
@@ -58,6 +86,7 @@ try {
         }
         await restart.waitFor({ timeout: 2000 });
         assert.match(await notice.textContent(), /MISSÃO CUMPRIDA/);
+        assert.equal(await page.getByRole('button', { name: 'Pausar partida' }).isDisabled(), true);
         assert.match(await summary.textContent(), /Pousos 8\/8 · Incidentes 0\/3 · Pontos 1350/);
         const completed = await summary.textContent();
         await page.locator('canvas').tap({ position: { x: 50, y: 50 } });

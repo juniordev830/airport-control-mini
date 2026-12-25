@@ -15,7 +15,7 @@ O jogo web e o simulador Python são independentes. Ambos são projetos didátic
 ```mermaid
 flowchart TD
   subgraph WEB["Jogo no navegador"]
-    U("Controles HTML e resumo textual<br/>index.html")
+    U("Controles HTML, pausa e resumo textual<br/>index.html")
     M("Cena Phaser e interação<br/>src/main.ts")
     R("Movimento e condições da partida<br/>src/rules.ts")
     P("Pontos e sequências<br/>src/scoring.ts")
@@ -45,6 +45,7 @@ Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) 
 - Clique/toque em um avião amarelo ou use **Autorizar próximo avião** (botão acessível pelo teclado). Aeronaves fictícias já autorizadas não bloqueiam a seleção das pendentes sobrepostas.
 - Acompanhe pousos, voos em aproximação e tentativas sem autorização.
 - O desafio é completar 8 pousos antes de acumular 3 incidentes.
+- Use **Pausar partida** para fazer uma pausa sem penalização. Enquanto pausado, o radar, os pontos e as ações ficam congelados. **Continuar partida** retoma o estado anterior. Os botões funcionam por toque e teclado.
 - Pressione **R** para reiniciar. Ao terminar, o resultado fica visível até você usar **R** ou **Jogar novamente**. Clicar no painel do jogo não descarta o resultado.
 
 ### Tecnologias
@@ -72,7 +73,7 @@ npm run build
 Os testes verificam movimento, distância, seleção de aeronaves fictícias,
 autorização e condições de vitória/derrota. O teste de navegador percorre
 uma partida até a vitória e outra até a derrota, verifica o reinício
-explícito, interação por toque/teclado, legibilidade em quatro larguras
+explícito, pausa sem perda de progresso, retomada, interação por toque/teclado, legibilidade em quatro larguras
 (320, 390, 768 e 1280 px) e ausência de solicitações externas.
 
 ```bash
@@ -83,7 +84,7 @@ npm run test:browser
 O motor gráfico vem da variante oficial Arcade Physics do Phaser, sem
 Matter Physics, com áudio desabilitado. A compilação local medida reduziu
 o JavaScript comprimido de 342,87 kB para 308,43 kB; isso não equivale a
-medição em celular físico. O bundle ainda é grande e emite aviso do Vite.
+medição em celular físico. A medição refere-se à versão anterior à pausa; o bundle ainda é grande e emite aviso do Vite.
 
 ### Distribuição
 

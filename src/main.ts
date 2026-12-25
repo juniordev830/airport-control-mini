@@ -10,6 +10,7 @@ const LAND_RADIUS = 22;
 const TARGET_LANDINGS = 8;
 const MAX_MISSES = 3;
 const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
+const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game')!;
 const authorizeButton = document.querySelector<HTMLButtonElement>('#authorize-next')!;
 const gameSummary = document.querySelector<HTMLElement>('#game-summary')!;
 const gameMessage = document.querySelector<HTMLElement>('#game-message')!;
@@ -27,6 +28,7 @@ class AirportScene extends Phaser.Scene {
   private missed = 0;
   private score: ScoreState = initialScore();
   private phase: MissionState = 'active';
+  private paused = false;
   private radar!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Text;
   private notice!: Phaser.GameObjects.Text;
@@ -42,6 +44,7 @@ class AirportScene extends Phaser.Scene {
     this.missed = 0;
     this.score = initialScore();
     this.phase = 'active';
+    this.paused = false;
     if (restartButton) {
       restartButton.hidden = true;
       restartButton.onclick = () => {
@@ -59,13 +62,19 @@ class AirportScene extends Phaser.Scene {
       backgroundColor: '#0d1c2d', padding: { x: 16, y: 6 }
     }).setOrigin(0.5);
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      if (this.phase !== 'active') return;
+      if (this.phase !== 'active' || this.paused) return;
       const closest = closestPending(this.aircraft, { x: pointer.worldX, y: pointer.worldY });
       if (closest) this.authorize(closest);
     });
     authorizeButton.onclick = () => {
       const next = this.pendingAircraft()[0];
       if (next) this.authorize(next.plane);
+    };
+    pauseButton.onclick = () => {
+      if (this.phase !== 'active') return;
+      this.paused = !this.paused;
+      this.setNotice(this.paused ? 'PAUSA: continue quando estiver pronto.' : 'Partida retomada.');
+      this.refresh();
     };
     this.setNotice('Selecione um avião antes de chegar à pista.');
     this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
@@ -85,7 +94,7 @@ class AirportScene extends Phaser.Scene {
   }
 
   private authorize(plane: Aircraft): void {
-    if (this.phase !== 'active' || plane.cleared) return;
+    if (this.phase !== 'active' || this.paused || plane.cleared) return;
     plane.cleared = true;
     this.setNotice(`Voo ${plane.id} autorizado para pouso!`);
     this.refresh();
@@ -134,7 +143,7 @@ class AirportScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
-    if (this.phase !== 'active') return;
+    if (this.phase !== 'active' || this.paused) return;
     const elapsed = Math.min(delta / 1000, 0.05);
     this.timer += delta;
     if (this.timer >= 3000) {
@@ -181,10 +190,12 @@ class AirportScene extends Phaser.Scene {
       this.radar.lineStyle(1, plane.cleared ? 0x56eaa2 : 0xffc75f, 0.45);
       this.radar.strokeCircle(x, y, 24);
     }
-    const next = this.phase === 'active' ? this.pendingAircraft()[0] : undefined;
-    const nextWarning = next
+    const next = this.phase === 'active' && !this.paused ? this.pendingAircraft()[0] : undefined;
+    const nextWarning = this.paused ? 'PARTIDA EM PAUSA' : next
       ? `AUTORIZAÇÃO PENDENTE: VOO ${next.plane.id} EM ${next.eta.toFixed(1)}s`
       : 'NENHUM VOO AGUARDANDO AUTORIZAÇÃO';
+    pauseButton.disabled = this.phase !== 'active';
+    setText(pauseButton, this.paused ? 'Continuar partida' : 'Pausar partida');
     authorizeButton.disabled = !next;
     setText(authorizeButton, next ? `Autorizar voo ${next.plane.id}` : 'Nenhum voo pendente');
     setText(gameSummary, `Pousos ${this.landed}/${TARGET_LANDINGS} · Incidentes ${this.missed}/${MAX_MISSES} · Pontos ${this.score.points} · Sequência x${this.score.streak} · Voos em radar ${this.aircraft.length}`);
