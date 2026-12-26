@@ -95,9 +95,20 @@ try {
       assert.equal(await authorize.isDisabled(), true);
       assert.equal(await restart.isVisible(), false);
 
-      if (width === 768) {
+      if (width === 320 || width === 768) {
         await page.getByRole('button', { name: 'Pausar partida' }).click();
-        await page.keyboard.press('r');
+        const beforeRestart = await summary.textContent();
+        await Promise.all([
+          page.waitForEvent('dialog', { timeout: 2000 }).then(d => d.dismiss()),
+          page.keyboard.press('r')
+        ]);
+        assert.equal(await summary.textContent(), beforeRestart);
+        assert.equal(await authorize.isDisabled(), true);
+        assert.match(await notice.textContent(), /PAUSA/);
+        const confirm = page.waitForEvent('dialog').then(d => d.accept());
+        if (width === 320) await page.getByRole('button', { name: 'Reiniciar partida' }).tap();
+        else await page.keyboard.press('r');
+        await confirm;
         await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
         assert.equal(await page.getByRole('button', { name: 'Pausar partida' }).isEnabled(), true);
         assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
@@ -125,8 +136,10 @@ try {
         assert.equal(await restart.isVisible(), false);
       }
       if (width === 1280) {
-        // Explicit R restart, then no actions: failed mission is also reachable.
+        // Confirmed R restart, then no actions: failed mission is also reachable.
+        const confirm = page.waitForEvent('dialog').then(d => d.accept());
         await page.keyboard.press('r');
+        await confirm;
         await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
         await restart.waitFor({ timeout: 30_000 });
         assert.match(await notice.textContent(), /MISSÃO ENCERRADA/);
