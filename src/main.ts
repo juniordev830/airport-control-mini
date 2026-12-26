@@ -10,6 +10,7 @@ const LAND_RADIUS = 22;
 const TARGET_LANDINGS = 8;
 const MAX_MISSES = 3;
 const restartButton = document.querySelector<HTMLButtonElement>('#restart-game');
+const restartActiveButton = document.querySelector<HTMLButtonElement>('#restart-active')!;
 const pauseButton = document.querySelector<HTMLButtonElement>('#pause-game')!;
 const authorizeButton = document.querySelector<HTMLButtonElement>('#authorize-next')!;
 const gameSummary = document.querySelector<HTMLElement>('#game-summary')!;
@@ -51,6 +52,7 @@ class AirportScene extends Phaser.Scene {
         if (this.phase !== 'active') this.scene.restart();
       };
     }
+    restartActiveButton.onclick = () => this.requestRestart();
     this.drawBackground();
     this.radar = this.add.graphics();
     this.hud = this.add.text(25, 19, '', {
@@ -83,10 +85,20 @@ class AirportScene extends Phaser.Scene {
     });
     this.setNotice('Selecione um avião antes de chegar à pista.');
     this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
-      if (!event.repeat) this.scene.restart();
+      if (!event.repeat) this.requestRestart();
     });
     this.spawnAircraft();
     this.refresh();
+  }
+
+  private requestRestart(): void {
+    if (this.phase === 'active') {
+      // Freeze the arcade clock before asking; cancel preserves the entire state.
+      // Resume explicitly even if the browser suppresses or dismisses the dialog.
+      this.setPaused(true);
+      if (!window.confirm('Reiniciar a partida e descartar o progresso atual?')) return;
+    }
+    this.scene.restart();
   }
 
   private setPaused(paused: boolean): void {
@@ -206,6 +218,7 @@ class AirportScene extends Phaser.Scene {
     const nextWarning = this.paused ? 'PARTIDA EM PAUSA' : next
       ? `AUTORIZAÇÃO PENDENTE: VOO ${next.plane.id} EM ${next.eta.toFixed(1)}s`
       : 'NENHUM VOO AGUARDANDO AUTORIZAÇÃO';
+    restartActiveButton.hidden = this.phase !== 'active';
     pauseButton.disabled = this.phase !== 'active';
     setText(pauseButton, this.paused ? 'Continuar partida' : 'Pausar partida');
     authorizeButton.disabled = !next;
