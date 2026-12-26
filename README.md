@@ -15,7 +15,7 @@ O jogo web e o simulador Python são independentes. Ambos são projetos didátic
 ```mermaid
 flowchart TD
   subgraph WEB["Jogo no navegador"]
-    U("Controles HTML, pausa e confirmação de reinício, resumo textual<br/>index.html")
+    U("Controles HTML, pausa, foco no resultado/reinício, resumo textual<br/>index.html")
     M("Cena Phaser e interação<br/>src/main.ts")
     R("Movimento e condições da partida<br/>src/rules.ts")
     P("Pontos e sequências<br/>src/scoring.ts")
@@ -46,7 +46,7 @@ Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) 
 - Acompanhe pousos, voos em aproximação e tentativas sem autorização.
 - O desafio é completar 8 pousos antes de acumular 3 incidentes.
 - Use **Pausar partida** para fazer uma pausa sem penalização. Enquanto pausado, o radar, os pontos e as ações ficam congelados. **Continuar partida** retoma o estado anterior. Perder o foco da janela ou ocultar a aba também pausa a partida; voltar não retoma automaticamente. Os botões funcionam por toque e teclado.
-- Durante a partida, **R** ou **Reiniciar partida** pausa o jogo e pede confirmação antes de descartar o progresso. Cancelar preserva o estado e exige **Continuar partida** para retomar. Ao terminar, o resultado fica visível até você usar **R** ou **Jogar novamente**. Clicar no painel do jogo não descarta o resultado.
+- Durante a partida, **R** ou **Reiniciar partida** pausa o jogo e pede confirmação antes de descartar o progresso. Cancelar preserva o estado e exige **Continuar partida** para retomar. Ao terminar, o resultado fica visível até você usar **R** ou **Jogar novamente**. Clicar no painel do jogo não descarta o resultado. Ao finalizar, o foco do teclado passa para **Jogar novamente**; após reiniciar, volta ao botão de autorização. O botão desabilitado distingue uma partida pausada/encerrada da ausência de voos pendentes.
 
 ### Tecnologias
 TypeScript, Phaser 3, Vite; regras de cálculo separadas do motor gráfico com testes Node.
@@ -73,7 +73,7 @@ npm run build
 Os testes verificam movimento, distância, seleção de aeronaves fictícias,
 autorização e condições de vitória/derrota. O teste de navegador percorre
 uma partida até a vitória e outra até a derrota, verifica a confirmação e o cancelamento do reinício
-explícito, pausa sem perda de progresso, pausa por interrupção de foco simulada, retomada explícita, interação por toque/teclado, legibilidade em quatro larguras
+explícito, pausa sem perda de progresso, pausa por interrupção de foco simulada, retomada explícita, foco acessível no resultado e após reiniciar, rótulos de pausa/encerramento, interação por toque/teclado, legibilidade em quatro larguras
 (320, 390, 768 e 1280 px) e ausência de solicitações externas.
 
 ```bash

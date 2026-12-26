@@ -30,6 +30,7 @@ class AirportScene extends Phaser.Scene {
   private score: ScoreState = initialScore();
   private phase: MissionState = 'active';
   private paused = false;
+  private focusAfterRestart = false;
   private radar!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Text;
   private notice!: Phaser.GameObjects.Text;
@@ -49,7 +50,7 @@ class AirportScene extends Phaser.Scene {
     if (restartButton) {
       restartButton.hidden = true;
       restartButton.onclick = () => {
-        if (this.phase !== 'active') this.scene.restart();
+        if (this.phase !== 'active') this.requestRestart();
       };
     }
     restartActiveButton.onclick = () => this.requestRestart();
@@ -89,6 +90,10 @@ class AirportScene extends Phaser.Scene {
     });
     this.spawnAircraft();
     this.refresh();
+    if (this.focusAfterRestart) {
+      this.focusAfterRestart = false;
+      authorizeButton.focus();
+    }
   }
 
   private requestRestart(): void {
@@ -98,6 +103,7 @@ class AirportScene extends Phaser.Scene {
       this.setPaused(true);
       if (!window.confirm('Reiniciar a partida e descartar o progresso atual?')) return;
     }
+    this.focusAfterRestart = true;
     this.scene.restart();
   }
 
@@ -195,6 +201,7 @@ class AirportScene extends Phaser.Scene {
         : 'MISSÃO ENCERRADA! Use Jogar novamente ou pressione R.');
     }
     this.refresh();
+    if (this.phase !== 'active') restartButton?.focus();
   }
 
   private refresh(): void {
@@ -222,7 +229,8 @@ class AirportScene extends Phaser.Scene {
     pauseButton.disabled = this.phase !== 'active';
     setText(pauseButton, this.paused ? 'Continuar partida' : 'Pausar partida');
     authorizeButton.disabled = !next;
-    setText(authorizeButton, next ? `Autorizar voo ${next.plane.id}` : 'Nenhum voo pendente');
+    setText(authorizeButton, this.phase !== 'active' ? 'Partida encerrada'
+      : this.paused ? 'Partida pausada' : next ? `Autorizar voo ${next.plane.id}` : 'Nenhum voo pendente');
     setText(gameSummary, `Pousos ${this.landed}/${TARGET_LANDINGS} · Incidentes ${this.missed}/${MAX_MISSES} · Pontos ${this.score.points} · Sequência x${this.score.streak} · Voos em radar ${this.aircraft.length}`);
     this.hud.setText([
       `POUSOS ${this.landed} / ${TARGET_LANDINGS}`,

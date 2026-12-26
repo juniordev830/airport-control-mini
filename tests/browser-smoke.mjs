@@ -46,6 +46,7 @@ try {
         else { await pause.focus(); await page.keyboard.press('Space'); }
         assert.match(await notice.textContent(), /PAUSA/);
         assert.equal(await authorize.isDisabled(), true);
+        assert.equal(await authorize.textContent(), 'Partida pausada');
         const frozen = await summary.textContent();
         const canvas = await page.locator('canvas').boundingBox();
         await page.mouse.click(canvas.x + canvas.width * 0.04, canvas.y + canvas.height * 238 / 640);
@@ -122,6 +123,8 @@ try {
         }
         await restart.waitFor({ timeout: 2000 });
         assert.match(await notice.textContent(), /MISSÃO CUMPRIDA/);
+        assert.equal(await restart.evaluate(el => document.activeElement === el), true, 'Result must focus replay action');
+        assert.equal(await authorize.textContent(), 'Partida encerrada');
         assert.equal(await page.getByRole('button', { name: 'Pausar partida' }).isDisabled(), true);
         assert.match(await summary.textContent(), /Pousos 8\/8 · Incidentes 0\/3 · Pontos 1350/);
         const completed = await summary.textContent();
@@ -132,6 +135,7 @@ try {
         assert.equal(await summary.textContent(), completed);
         await restart.tap();
         await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+        assert.equal(await authorize.evaluate(el => document.activeElement === el), true, 'Replay must restore focus');
         assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
         assert.equal(await restart.isVisible(), false);
       }
