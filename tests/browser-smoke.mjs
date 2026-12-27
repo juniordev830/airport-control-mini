@@ -30,9 +30,25 @@ try {
       const notice = page.getByRole('status');
       const authorize = page.locator('#authorize-next');
       const restart = page.getByRole('button', { name: 'Jogar novamente' });
-      await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor({ timeout: 15_000 });
-      await page.locator('canvas').waitFor();
+      const startButton = page.getByRole('button', { name: 'Iniciar partida', exact: true });
+      await startButton.waitFor({ timeout: 15_000 });
+      await page.waitForFunction(() => !document.querySelector('#pause-game')?.disabled);
       samples.push([width, (performance.now() - loaded).toFixed(1)]);
+      assert.equal(await authorize.isDisabled(), true);
+      const readySummary = await summary.textContent();
+      if (width === 320) {
+        await page.waitForTimeout(3300);
+        assert.equal(await summary.textContent(), readySummary);
+        assert.match(await notice.textContent(), /Iniciar partida/);
+        assert.equal(await authorize.isDisabled(), true);
+        await page.keyboard.press('r'); // No progress to discard or start accidentally.
+        assert.equal(await startButton.isVisible(), true);
+      }
+      if (width <= 390) await startButton.tap();
+      else { await startButton.focus(); await page.keyboard.press('Space'); }
+      await page.getByRole('button', { name: 'Autorizar voo 1' }).waitFor();
+      assert.equal(await authorize.evaluate(el => document.activeElement === el), true);
+      await page.locator('canvas').waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.ok((await authorize.boundingBox()).height >= 44);
       assert.match(await summary.textContent(), /Pousos 0\/8 · Incidentes 0\/3 · Pontos 0/);
