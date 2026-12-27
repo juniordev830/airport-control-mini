@@ -15,7 +15,7 @@ O jogo web e o simulador Python são independentes. Ambos são projetos didátic
 ```mermaid
 flowchart TD
   subgraph WEB["Jogo no navegador"]
-    U("Controles HTML, pausa, foco no resultado/reinício, resumo textual<br/>index.html")
+    U("Controles HTML, início explícito, pausa, foco no resultado/reinício, resumo textual<br/>index.html")
     M("Cena Phaser e interação<br/>src/main.ts")
     R("Movimento e condições da partida<br/>src/rules.ts")
     P("Pontos e sequências<br/>src/scoring.ts")
@@ -41,6 +41,7 @@ Código e dados: [`src/main.ts`](src/main.ts) · [`src/rules.ts`](src/rules.ts) 
 **Status:** primeiro MVP gráfico para navegador. É um **jogo fictício**, não um sistema operacional de tráfego aéreo.
 
 ### O que faz
+- O relógio só avança depois de **Iniciar partida** por toque ou teclado; leia as instruções sem perder pontos. O foco passa ao botão de autorização. Reinícios confirmados começam a nova partida imediatamente.
 - Radar 2D, pistas e aviões com trajetórias de aproximação.
 - Clique/toque em um avião amarelo ou use **Autorizar próximo avião** (botão acessível pelo teclado). Aeronaves fictícias já autorizadas não bloqueiam a seleção das pendentes sobrepostas.
 - Acompanhe pousos, voos em aproximação e tentativas sem autorização.
@@ -60,7 +61,7 @@ npm run dev
 ```
 
 Abra o endereço local exibido pelo Vite (normalmente
-`http://127.0.0.1:5173`). Clique ou toque em um avião amarelo e confirme
+`http://127.0.0.1:5173`). Use **Iniciar partida** e clique ou toque em um avião amarelo e confirme
 que ele fica verde. Pressione **R** para zerar a partida. Use **Ctrl+C**
 no terminal para encerrar o servidor de desenvolvimento.
 
@@ -72,7 +73,7 @@ npm run build
 
 Os testes verificam movimento, distância, seleção de aeronaves fictícias,
 autorização e condições de vitória/derrota. O teste de navegador percorre
-uma partida até a vitória e outra até a derrota, verifica a confirmação e o cancelamento do reinício
+o início explícito sem consumir progresso, uma partida até a vitória e outra até a derrota, verifica a confirmação e o cancelamento do reinício
 explícito, pausa sem perda de progresso, pausa por interrupção de foco simulada, retomada explícita, foco acessível no resultado e após reiniciar, rótulos de pausa/encerramento, interação por toque/teclado, legibilidade em quatro larguras
 (320, 390, 768 e 1280 px) e ausência de solicitações externas.
 

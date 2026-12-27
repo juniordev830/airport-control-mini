@@ -30,6 +30,7 @@ class AirportScene extends Phaser.Scene {
   private score: ScoreState = initialScore();
   private phase: MissionState = 'active';
   private paused = false;
+  private started = false;
   private focusAfterRestart = false;
   private radar!: Phaser.GameObjects.Graphics;
   private hud!: Phaser.GameObjects.Text;
@@ -46,7 +47,8 @@ class AirportScene extends Phaser.Scene {
     this.missed = 0;
     this.score = initialScore();
     this.phase = 'active';
-    this.paused = false;
+    this.started = this.focusAfterRestart;
+    this.paused = !this.started;
     if (restartButton) {
       restartButton.hidden = true;
       restartButton.onclick = () => {
@@ -73,7 +75,13 @@ class AirportScene extends Phaser.Scene {
       const next = this.pendingAircraft()[0];
       if (next) this.authorize(next.plane);
     };
-    pauseButton.onclick = () => this.setPaused(!this.paused);
+    pauseButton.onclick = () => {
+      if (!this.started) {
+        this.started = true;
+        this.setPaused(false);
+        authorizeButton.focus();
+      } else this.setPaused(!this.paused);
+    };
     const pauseOnInterruption = () => this.setPaused(true);
     const pauseWhenHidden = () => {
       if (document.hidden) pauseOnInterruption();
@@ -84,7 +92,8 @@ class AirportScene extends Phaser.Scene {
       window.removeEventListener('blur', pauseOnInterruption);
       document.removeEventListener('visibilitychange', pauseWhenHidden);
     });
-    this.setNotice('Selecione um avião antes de chegar à pista.');
+    this.setNotice(this.started ? 'Selecione um avião antes de chegar à pista.'
+      : 'Leia os controles e use Iniciar partida quando estiver pronto.');
     this.input.keyboard?.on('keydown-R', (event: KeyboardEvent) => {
       if (!event.repeat) this.requestRestart();
     });
@@ -97,6 +106,7 @@ class AirportScene extends Phaser.Scene {
   }
 
   private requestRestart(): void {
+    if (!this.started) return;
     if (this.phase === 'active') {
       // Freeze the arcade clock before asking; cancel preserves the entire state.
       // Resume explicitly even if the browser suppresses or dismisses the dialog.
@@ -222,15 +232,15 @@ class AirportScene extends Phaser.Scene {
       this.radar.strokeCircle(x, y, 24);
     }
     const next = this.phase === 'active' && !this.paused ? this.pendingAircraft()[0] : undefined;
-    const nextWarning = this.paused ? 'PARTIDA EM PAUSA' : next
+    const nextWarning = !this.started ? 'AGUARDANDO INÍCIO' : this.paused ? 'PARTIDA EM PAUSA' : next
       ? `AUTORIZAÇÃO PENDENTE: VOO ${next.plane.id} EM ${next.eta.toFixed(1)}s`
       : 'NENHUM VOO AGUARDANDO AUTORIZAÇÃO';
-    restartActiveButton.hidden = this.phase !== 'active';
+    restartActiveButton.hidden = !this.started || this.phase !== 'active';
     pauseButton.disabled = this.phase !== 'active';
-    setText(pauseButton, this.paused ? 'Continuar partida' : 'Pausar partida');
+    setText(pauseButton, !this.started ? 'Iniciar partida' : this.paused ? 'Continuar partida' : 'Pausar partida');
     authorizeButton.disabled = !next;
     setText(authorizeButton, this.phase !== 'active' ? 'Partida encerrada'
-      : this.paused ? 'Partida pausada' : next ? `Autorizar voo ${next.plane.id}` : 'Nenhum voo pendente');
+      : !this.started ? 'Aguardando início' : this.paused ? 'Partida pausada' : next ? `Autorizar voo ${next.plane.id}` : 'Nenhum voo pendente');
     setText(gameSummary, `Pousos ${this.landed}/${TARGET_LANDINGS} · Incidentes ${this.missed}/${MAX_MISSES} · Pontos ${this.score.points} · Sequência x${this.score.streak} · Voos em radar ${this.aircraft.length}`);
     this.hud.setText([
       `POUSOS ${this.landed} / ${TARGET_LANDINGS}`,
